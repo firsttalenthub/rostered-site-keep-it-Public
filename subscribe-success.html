@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subscribed — Rostered</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a href="index.html" style="text-decoration:none;"><div class="logo">Roster<span>ed</span></div></a>
+  </div>
+</header>
+
+<div class="confirm show wrap" style="padding-top:90px;">
+  <div class="mark">✓</div>
+  <h2>Payment received.</h2>
+  <p id="msg">Confirming your subscription…</p>
+  <div style="margin-top:26px;">
+    <a href="index.html" class="btn btn-primary" id="continueBtn" style="display:none;">Continue →</a>
+  </div>
+</div>
+
+<script>
+  // Stripe webhooks are asynchronous, so we poll /api/me briefly until the
+  // subscription flag flips true (usually a second or two).
+  (async () => {
+    const msg = document.getElementById('msg');
+    const btn = document.getElementById('continueBtn');
+    for (let i = 0; i < 10; i++) {
+      const res = await fetch('/api/me', { credentials: 'include' });
+      const data = await res.json();
+      if (data.loggedIn && data.account.subscribed) {
+        msg.textContent = "You're all set — your account now has full access.";
+        btn.href = data.accountType === 'organization' ? 'request.html' : 'join.html';
+        btn.textContent = data.accountType === 'organization' ? 'Request talent →' : 'Complete your profile →';
+        btn.style.display = 'inline-flex';
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    msg.textContent = "Payment succeeded, but we're still waiting on confirmation from Stripe. Refresh in a moment.";
+  })();
+</script>
+
+</body>
+</html>

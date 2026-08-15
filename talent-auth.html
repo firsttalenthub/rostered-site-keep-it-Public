@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Talent sign in — Rostered</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .auth-wrap{ max-width:440px; margin:0 auto; padding:80px 20px 100px; }
+  .auth-card{ background:var(--paper); color:var(--ink-text); border-radius:8px; padding:40px 38px; }
+  .auth-toggle{ display:flex; gap:8px; margin-bottom:28px; }
+  .auth-toggle button{
+    flex:1; font-family:var(--mono); font-size:12px; text-transform:uppercase; letter-spacing:0.05em;
+    padding:10px; border-radius:4px; border:1px solid var(--line-dark); background:#fff; color:var(--muted-dark); cursor:pointer;
+  }
+  .auth-toggle button.active{ background:var(--ink-text); color:var(--paper); border-color:var(--ink-text); }
+  .auth-error{ color:#a13a3a; font-size:13.5px; margin-top:14px; display:none; }
+  .auth-error.show{ display:block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a href="index.html" style="text-decoration:none;"><div class="logo">Roster<span>ed</span></div></a>
+    <nav class="nav-links">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#organizations">For talent</a>
+      <a href="index.html#talent">For talent</a>
+      <a href="index.html#pricing">Pricing</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="talent-auth.html" class="btn btn-ghost">Talent sign in</a>
+      <a href="org-auth.html" class="btn btn-primary">Organization sign in</a>
+    </div>
+  </div>
+</header>
+
+<div class="auth-wrap">
+  <div class="eyebrow" style="margin-bottom:16px;">For talent</div>
+  <div class="auth-card">
+    <div class="auth-toggle">
+      <button type="button" id="tabLogin" class="active">Sign in</button>
+      <button type="button" id="tabSignup">Create account</button>
+    </div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" required>
+      </div>
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" required>
+      </div>
+      <button type="submit" class="btn btn-primary form-submit">Sign in →</button>
+      <div class="auth-error" id="loginError"></div>
+    </form>
+
+    <form id="signupForm" style="display:none;">
+      <div class="form-group">
+        <label for="suFullName">Full name</label>
+        <input type="text" id="suFullName" required>
+      </div>
+      <div class="form-group">
+        <label for="suEmail">Email</label>
+        <input type="email" id="suEmail" required>
+      </div>
+      <div class="form-group">
+        <label for="suPassword">Password</label>
+        <input type="password" id="suPassword" required minlength="8">
+      </div>
+      <button type="submit" class="btn btn-primary form-submit">Create account →</button>
+      <div class="auth-error" id="signupError"></div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const tabLogin = document.getElementById('tabLogin');
+  const tabSignup = document.getElementById('tabSignup');
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+
+  tabLogin.addEventListener('click', () => {
+    tabLogin.classList.add('active'); tabSignup.classList.remove('active');
+    loginForm.style.display = 'block'; signupForm.style.display = 'none';
+  });
+  tabSignup.addEventListener('click', () => {
+    tabSignup.classList.add('active'); tabLogin.classList.remove('active');
+    signupForm.style.display = 'block'; loginForm.style.display = 'none';
+  });
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('loginError');
+    errorEl.classList.remove('show');
+    const res = await fetch('/api/talent/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, credentials: 'include',
+      body: JSON.stringify({
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPassword').value,
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) { errorEl.textContent = data.error; errorEl.classList.add('show'); return; }
+    window.location.href = data.subscribed ? 'join.html' : 'subscribe.html';
+  });
+
+  signupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('signupError');
+    errorEl.classList.remove('show');
+    const res = await fetch('/api/talent/signup', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, credentials: 'include',
+      body: JSON.stringify({
+        fullName: document.getElementById('suFullName').value,
+        email: document.getElementById('suEmail').value,
+        password: document.getElementById('suPassword').value,
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) { errorEl.textContent = data.error; errorEl.classList.add('show'); return; }
+    window.location.href = 'subscribe.html';
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subscribe — Rostered</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .sub-wrap{ max-width:760px; margin:0 auto; padding:80px 20px 100px; text-align:center; }
+  .sub-wrap h1{ font-family:var(--display); font-weight:800; font-size:clamp(32px,5vw,48px); margin-bottom:14px; }
+  .sub-wrap > p{ color:var(--muted); max-width:480px; margin:0 auto 44px; }
+  .plans{ display:grid; grid-template-columns:1fr 1fr; gap:20px; text-align:left; }
+  @media (max-width:640px){ .plans{ grid-template-columns:1fr; } }
+  .plan{ border:1px solid var(--line); border-radius:8px; padding:30px 26px; }
+  .plan h3{ font-family:var(--display); font-weight:700; font-size:22px; margin-bottom:6px; }
+  .plan .price{ font-family:var(--mono); color:var(--gold); font-size:14px; margin-bottom:16px; }
+  .plan p{ color:var(--muted); font-size:14px; margin-bottom:22px; }
+  .status-msg{ margin-top:26px; font-size:14px; color:var(--muted); display:none; }
+  .status-msg.show{ display:block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a href="index.html" style="text-decoration:none;"><div class="logo">Roster<span>ed</span></div></a>
+    <nav class="nav-links">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#pricing">Pricing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="sub-wrap">
+  <div class="eyebrow" style="justify-content:center; margin-bottom:16px;">One step left</div>
+  <h1>Subscribe to unlock access.</h1>
+  <p id="intro">Checking your account…</p>
+
+  <div class="plans">
+    <div class="plan">
+      <h3>Annual</h3>
+      <div class="price">Billed yearly, renews automatically</div>
+      <p>Ongoing access for twelve months. Best if you'll be using Rostered regularly.</p>
+      <button class="btn btn-primary" style="width:100%; justify-content:center;" data-plan="annual">Subscribe annually →</button>
+    </div>
+    <div class="plan">
+      <h3>One-off</h3>
+      <div class="price">Single payment, no renewal</div>
+      <p>Pay once for standing access — no recurring charge to track.</p>
+      <button class="btn btn-dark" style="width:100%; justify-content:center;" data-plan="oneoff">Pay one-off →</button>
+    </div>
+  </div>
+
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+
+<script>
+  let accountType = null;
+
+  (async () => {
+    const res = await fetch('/api/me', { credentials: 'include' });
+    const data = await res.json();
+    const intro = document.getElementById('intro');
+    if (!data.loggedIn) {
+      intro.textContent = 'You need to sign in first.';
+      setTimeout(() => window.location.href = 'org-auth.html', 1200);
+      return;
+    }
+    accountType = data.accountType;
+    if (data.account.subscribed) {
+      intro.textContent = 'You already have an active subscription.';
+    } else {
+      intro.textContent = accountType === 'organization'
+        ? 'Choose a plan to start requesting talent.'
+        : 'Choose a plan to get matched to roles.';
+    }
+  })();
+
+  document.querySelectorAll('button[data-plan]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const statusMsg = document.getElementById('statusMsg');
+      statusMsg.classList.add('show');
+      statusMsg.textContent = 'Redirecting to secure checkout…';
+      const res = await fetch('/api/checkout/create-session', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, credentials: 'include',
+        body: JSON.stringify({ plan: btn.dataset.plan })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        statusMsg.textContent = data.error || 'Something went wrong.';
+        return;
+      }
+      window.location.href = data.url;
+    });
+  });
+</script>
+
+</body>
+</html>

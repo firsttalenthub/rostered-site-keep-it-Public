@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Request talent — Rostered</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a href="index.html" style="text-decoration:none;"><div class="logo">Roster<span>ed</span></div></a>
+    <nav class="nav-links">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#organizations">For organizations</a>
+      <a href="index.html#talent">For talent</a>
+      <a href="index.html#pricing">Pricing</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="talent-auth.html" class="btn btn-ghost">Talent sign in</a>
+      <a href="org-auth.html" id="orgAuthLink" class="btn btn-primary">Organization sign in</a>
+    </div>
+  </div>
+</header>
+
+<section class="form-hero wrap">
+  <div class="eyebrow">For organizations</div>
+  <h1>Tell us who you need.</h1>
+  <p>Fill this out once per role. We'll come back with a vetted shortlist — usually within 4–10 days.</p>
+  <p id="gateNotice" style="display:none; margin-top:16px; color:var(--gold); font-size:14.5px;"></p>
+</section>
+
+<section class="wrap">
+  <div class="form-shell" id="formShell">
+
+    <form class="form-card" id="orgForm" novalidate>
+      <div class="form-group">
+        <label for="roleTitle">Role title <span class="req">*</span></label>
+        <input type="text" id="roleTitle" name="roleTitle" required placeholder="Senior Backend Engineer">
+      </div>
+
+      <div class="form-group">
+        <label>Engagement type <span class="req">*</span></label>
+        <div class="chip-group" id="engagementChips">
+          <label class="chip"><input type="radio" name="engagement" value="Contract" required><span>Contract</span></label>
+          <label class="chip"><input type="radio" name="engagement" value="Full-time" required><span>Full-time</span></label>
+          <label class="chip"><input type="radio" name="engagement" value="Project-based" required><span>Project-based</span></label>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="duration">Contract length (if applicable)</label>
+          <input type="text" id="duration" name="duration" placeholder="e.g. 6 months">
+        </div>
+        <div class="form-group">
+          <label for="budget">Budget / rate range</label>
+          <input type="text" id="budget" name="budget" placeholder="e.g. $60–80/hr or $110k/yr">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="location">Location / timezone requirement</label>
+        <input type="text" id="location" name="location" placeholder="e.g. Remote, GMT±3">
+      </div>
+
+      <div class="form-group">
+        <label for="brief">Role brief <span class="req">*</span></label>
+        <textarea id="brief" name="brief" required placeholder="What the role owns, required skills, seniority, and what 'good' looks like."></textarea>
+        <div class="field-hint">The more specific this is, the better the shortlist. Aim for at least a few sentences.</div>
+      </div>
+
+      <div class="form-group">
+        <div class="checkbox-row">
+          <input type="checkbox" id="terms" name="terms" required>
+          <label for="terms">I understand Rostered facilitates matching only — compensation and contract terms are agreed directly between my organization and the hire.</label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary form-submit">Submit request →</button>
+    </form>
+
+    <aside class="form-side">
+      <div class="side-card">
+        <div class="eyebrow">What happens next</div>
+        <ul>
+          <li>We review your brief within 1 business day</li>
+          <li>We send a shortlist of 3–5 vetted candidates</li>
+          <li>You interview and choose who to hire</li>
+          <li>Terms are agreed directly between you and your hire</li>
+        </ul>
+      </div>
+      <div class="side-card">
+        <h4>Access required</h4>
+        <p>Requesting talent requires an active organization subscription. If you haven't subscribed yet, we'll prompt you after this form.</p>
+      </div>
+    </aside>
+
+  </div>
+
+  <div class="confirm" id="confirm">
+    <div class="mark">✓</div>
+    <h2>Request received.</h2>
+    <p>We're reviewing your brief now and will follow up by email within 1 business day with next steps and shortlist timing.</p>
+  </div>
+</section>
+
+<footer class="wrap">
+  <div class="foot-row">
+    <a href="index.html" style="text-decoration:none;"><div class="logo" style="font-size:20px;">Roster<span>ed</span></div></a>
+    <div class="foot-links">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#organizations">Organizations</a>
+      <a href="index.html#talent">Talent</a>
+      <a href="index.html#pricing">Pricing</a>
+    </div>
+    <div class="foot-copy">© 2026 Rostered</div>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('#engagementChips .chip input').forEach(function(input){
+    input.addEventListener('change', function(){
+      document.querySelectorAll('#engagementChips .chip').forEach(function(c){ c.classList.remove('checked'); });
+      input.closest('.chip').classList.add('checked');
+    });
+  });
+
+  // Gate access: must be logged in as an organization with an active subscription.
+  (async function gate(){
+    const res = await fetch('/api/me', { credentials: 'include' });
+    const data = await res.json();
+    const notice = document.getElementById('gateNotice');
+    const shell = document.getElementById('formShell');
+
+    if (!data.loggedIn || data.accountType !== 'organization') {
+      shell.style.display = 'none';
+      notice.style.display = 'block';
+      notice.innerHTML = 'You need to <a href="org-auth.html" style="color:var(--gold); text-decoration:underline;">sign in as an organization</a> to request talent.';
+      return;
+    }
+    if (!data.account.subscribed) {
+      shell.style.display = 'none';
+      notice.style.display = 'block';
+      notice.innerHTML = 'Your account needs an active subscription. <a href="subscribe.html" style="color:var(--gold); text-decoration:underline;">Subscribe here</a> to unlock role requests.';
+      return;
+    }
+    document.getElementById('orgAuthLink').textContent = data.account.orgName;
+  })();
+
+  document.getElementById('orgForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    if(!this.checkValidity()){ this.reportValidity(); return; }
+
+    const engagementInput = document.querySelector('input[name="engagement"]:checked');
+    const payload = {
+      roleTitle: document.getElementById('roleTitle').value,
+      engagement: engagementInput ? engagementInput.value : '',
+      duration: document.getElementById('duration').value,
+      budget: document.getElementById('budget').value,
+      location: document.getElementById('location').value,
+      brief: document.getElementById('brief').value,
+    };
+
+    const res = await fetch('/api/roles', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, credentials: 'include',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || 'Something went wrong submitting your request.');
+      return;
+    }
+    document.getElementById('formShell').style.display = 'none';
+    document.getElementById('confirm').classList.add('show');
+  });
+</script>
+
+</body>
+</html>

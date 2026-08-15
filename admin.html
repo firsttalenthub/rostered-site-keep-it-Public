@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Rostered</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .admin-wrap{ padding:56px 0 100px; }
+  .admin-login{ max-width:360px; margin:100px auto; text-align:center; }
+  .admin-login input{ margin:20px 0; }
+  table{ width:100%; border-collapse:collapse; margin-bottom:56px; font-size:14px; }
+  th, td{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th{ font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted-dark); }
+  td{ color:var(--paper); }
+  .section-label{ font-family:var(--mono); font-size:12px; letter-spacing:0.06em; text-transform:uppercase; color:var(--gold); margin:44px 0 14px; }
+  .pill{ font-family:var(--mono); font-size:10.5px; padding:3px 9px; border-radius:20px; }
+  .pill.yes{ background:rgba(92,138,114,0.16); color:var(--green); }
+  .pill.no{ background:rgba(217,164,65,0.12); color:var(--gold-dim); }
+  .empty{ color:var(--muted-dark); font-size:13.5px; padding:16px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a href="index.html" style="text-decoration:none;"><div class="logo">Roster<span>ed</span> <span style="color:var(--muted); font-size:14px; font-family:var(--mono);">admin</span></div></a>
+  </div>
+</header>
+
+<div class="wrap admin-login" id="loginBox">
+  <div class="eyebrow" style="justify-content:center;">Admin</div>
+  <h2 style="font-family:var(--display); font-weight:700; font-size:28px; margin-top:14px;">Sign in</h2>
+  <form id="adminForm">
+    <input type="password" id="adminPassword" placeholder="Admin password" required>
+    <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Enter →</button>
+  </form>
+  <div id="adminError" style="color:#e07a7a; font-size:13px; margin-top:14px;"></div>
+</div>
+
+<div class="wrap admin-wrap" id="dashboard" style="display:none;">
+  <div class="eyebrow">Overview</div>
+
+  <div class="section-label">Role requests</div>
+  <div id="rolesTable"></div>
+
+  <div class="section-label">Organizations</div>
+  <div id="orgsTable"></div>
+
+  <div class="section-label">Talent profiles</div>
+  <div id="talentTable"></div>
+</div>
+
+<script>
+  const loginBox = document.getElementById('loginBox');
+  const dashboard = document.getElementById('dashboard');
+
+  document.getElementById('adminForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('adminError');
+    const res = await fetch('/api/admin/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, credentials: 'include',
+      body: JSON.stringify({ password: document.getElementById('adminPassword').value })
+    });
+    if (!res.ok) { errorEl.textContent = 'Wrong password.'; return; }
+    loadDashboard();
+  });
+
+  function pill(bool){ return `<span class="pill ${bool ? 'yes':'no'}">${bool ? 'Subscribed' : 'Not subscribed'}</span>`; }
+
+  function table(headers, rows){
+    if (!rows.length) return '<div class="empty">Nothing here yet.</div>';
+    return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  async function loadDashboard(){
+    const res = await fetch('/api/admin/data', { credentials: 'include' });
+    if (!res.ok) { loginBox.style.display='block'; dashboard.style.display='none'; return; }
+    const data = await res.json();
+    loginBox.style.display = 'none';
+    dashboard.style.display = 'block';
+
+    document.getElementById('rolesTable').innerHTML = table(
+      ['Role', 'Org', 'Engagement', 'Budget', 'Status', 'Submitted'],
+      data.roles.map(r => `<tr>
+        <td>${r.roleTitle}</td><td>${r.orgName}</td><td>${r.engagement}</td>
+        <td>${r.budget || '—'}</td><td>${r.status}</td>
+        <td>${new Date(r.createdAt).toLocaleDateString()}</td>
+      </tr>`).join('')
+    );
+
+    document.getElementById('orgsTable').innerHTML = table(
+      ['Organization', 'Contact', 'Email', 'Access', 'Joined'],
+      data.organizations.map(o => `<tr>
+        <td>${o.orgName}</td><td>${o.contactName}</td><td>${o.email}</td>
+        <td>${pill(o.subscribed)}</td><td>${new Date(o.createdAt).toLocaleDateString()}</td>
+      </tr>`).join('')
+    );
+
+    document.getElementById('talentTable').innerHTML = table(
+      ['Name', 'Email', 'Title', 'Access', 'Profile submitted'],
+      data.talent.map(t => `<tr>
+        <td>${t.fullName}</td><td>${t.email}</td>
+        <td>${t.profile ? t.profile.title : '—'}</td>
+        <td>${pill(t.subscribed)}</td>
+        <td>${t.profile ? 'Yes' : 'No'}</td>
+      </tr>`).join('')
+    );
+  }
+
+  // Try loading straight away in case there's already an admin session.
+  loadDashboard();
+</script>
+
+</body>
+</html>
